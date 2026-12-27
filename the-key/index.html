@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>The key style test</title>
+<meta name="claude:search" content="A 24-second first-person 3D animated short, The key, playable in three stylised looks: retro PlayStation-era horror, red and black ink comic, and claymation. Switch style, scrub the timeline, jump between shots and play synthesised sound. Vertical video style comparison, animation test, animatic.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Special+Elite&family=VT323&family=Rubik:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#1f3a35;--ink:#eef2e2;--hot:#e0bd55;--deep:#12231f}
+body[data-s=ink]{--bg:#b80d14;--ink:#fff8ec;--hot:#fff8ec;--deep:#0b080a}
+body[data-s=clay]{--bg:#2f3d66;--ink:#fff3e2;--hot:#f0a05a;--deep:#1c2443}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;transition:background .4s}
+main{max-width:1080px;margin:auto;padding:clamp(16px,3vw,36px);display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,4vw,52px);align-items:start}
+.film{position:relative;width:min(100%,calc((100vh - 130px)*.5625));min-width:min(100%,280px);margin:auto}
+canvas{display:block;width:100%;aspect-ratio:9/16;background:#000;border-radius:14px}
+.bar{display:flex;gap:10px;align-items:center;margin-top:10px}
+button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;border-radius:10px;background:var(--deep);padding:8px 14px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+input{flex:1;accent-color:var(--hot);height:44px}
+#play{min-width:78px;background:var(--hot);color:var(--deep);font-weight:600}
+h1{font-size:clamp(34px,5vw,50px);line-height:1.05;margin:0 0 10px;font-weight:600}
+h2{font-size:18px;margin:26px 0 10px}p{margin:0 0 18px;max-width:52ch}
+#styles{display:grid;gap:10px}
+#styles button{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;text-align:start;padding:8px;align-items:center;border:2px solid transparent}
+#styles [aria-pressed=true]{border-color:var(--hot)}
+#styles canvas{border-radius:6px;aspect-ratio:1;object-fit:cover}
+b{display:block;font-size:19px;font-weight:600}#styles span span{font-size:14.5px;line-height:1.4;display:block}
+#shots{display:flex;flex-wrap:wrap;gap:8px}#shots button{font-size:14.5px}
+@media(max-width:620px){main{grid-template-columns:minmax(0,1fr)}.film{width:min(100%,360px)}}
+</style></head><body data-s="disc"><main>
+<section class="film" aria-label="Film"><canvas id="c" role="img" aria-label="First-person animation: a man walks through his own house and finds he is no longer in it"></canvas>
+<div class="bar"><button id="play">Play</button><input id="seek" type="range" min="0" max="24" step="0.01" value="1.6" aria-label="Position in film"><button id="snd" aria-pressed="false">Sound off</button></div></section>
+<section><h1>The key</h1><p>He lets himself in, walks through the house, and works out why nobody notices. Same film, three looks. Switch at any point and it carries on from the same moment.</p>
+<div id="styles"></div><h2>Jump to a shot</h2><div id="shots"></div></section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script><script src="scene.js"></script>
+<script>{
+const $=i=>document.getElementById(i),info=[['disc','Lost disc','Late-90s console horror. Chunky pixels, wobbling walls, green gloom.'],['ink','Red ink','Hand-inked comic. Black, paper white, and red wherever she is.'],['clay','Clay house','Stop-motion puppets. Soft and handmade, which makes it sadder.']];
+const shots=[[0,'Front door'],[5.2,'The photos'],[9.4,'Down the hall'],[12,'Through the door'],[16.2,'She looks up'],[21,'His hand']];
+$('styles').innerHTML=info.map(([k,n,d])=>`<button data-k="${k}"><canvas width="168" height="168"></canvas><span><b>${n}</b><span>${d}</span></span></button>`).join('');
+$('shots').innerHTML=shots.map(([t,n])=>`<button data-t="${t}">${n}</button>`).join('');
+let id=info.some(i=>i[0]===location.hash.slice(1))?location.hash.slice(1):'disc',t=1.6,on=false,last=0,shown='',snd=false,ac=null;
+const film=new Film($('c'),540,960);
+const draw=()=>{const f=STYLES[id].fps,k=id+Math.floor(t*f+1e-4);if(k!==shown){shown=k;film.draw(id,t)}$('seek').value=t};
+const sound=()=>{ac?.close();ac=null;if(snd&&on){ac=new AudioContext();score(ac,t)}};
+const set=v=>{on=v;$('play').textContent=on?'Pause':'Play';last=performance.now();sound();if(on)requestAnimationFrame(tick)};
+let live=false;const tick=n=>{if(!on||live)return;live=true;const loop=n=>{if(!on){live=false;return}t+=Math.min(.25,Math.max(0,n-last)/1000);last=n;if(t>=DUR){t=0;sound()}draw();requestAnimationFrame(loop)};loop(n)};
+const pick=k=>{id=k;document.body.dataset.s=k;document.querySelectorAll('#styles button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));draw()};
+const go=v=>{t=+v;draw();sound()};
+$('styles').onclick=e=>{const b=e.target.closest('button');if(b){pick(b.dataset.k);history.replaceState(null,'','#'+b.dataset.k)}};
+$('shots').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
+$('seek').oninput=e=>go(e.target.value);$('play').onclick=()=>set(!on);
+$('snd').onclick=()=>{snd=!snd;$('snd').textContent=snd?'Sound on':'Sound off';$('snd').setAttribute('aria-pressed',snd);sound()};
+addEventListener('hashchange',()=>{const k=location.hash.slice(1);if(STYLES[k])pick(k)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&on)set(false)});
+document.querySelectorAll('#styles button').forEach(b=>{film.draw(b.dataset.k,18,false);b.querySelector('canvas').getContext('2d').drawImage(film.canvas,130,330,280,280,0,0,168,168)});
+pick(id);if(!matchMedia('(prefers-reduced-motion:reduce)').matches)set(true);
+document.fonts&&Promise.all(['92px VT323','70px "Special Elite"','700 84px Gaegu'].map(f=>document.fonts.load(f))).then(()=>{film.capKey='';shown='';draw()}).catch(()=>{});
+}</script></body></html>
